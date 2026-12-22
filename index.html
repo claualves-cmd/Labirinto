@@ -25,7 +25,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-syst
 
 <div class="panel" id="menu">
 <h1>LABIRINTO</h1>
-<p>Segura o telemóvel como uma bandeja.<br>Inclina devagarinho e leva a bola ao buraco no meio.<br>Se sair do caminho… cai!</p>
+<p>Segura o telemóvel como uma bandeja.<br>Inclina devagarinho e leva a bola ao buraco da bandeira.<br>Se sair do caminho… cai!</p>
 <div class="levels" id="levels"></div>
 <button class="big" id="ativar">📱 Ativar inclinação</button>
 <div id="estado">Sensor: à espera…</div>
@@ -57,21 +57,21 @@ addEventListener('resize',resize);resize();
 // Segmentos: x1,y1,x2,y2,largura[,armadilha]
 function S(x1,y1,x2,y2,w,t){return{x1:x1,y1:y1,x2:x2,y2:y2,w:w,trap:!!t,broken:false,crack:0}}
 var NIVEIS=[
- {nome:'1 · Caminhos largos',agua:0,segs:[S(200,660,200,575,66),S(200,575,72,575,66),S(72,575,72,445,66),S(72,445,200,445,66),S(200,445,200,350,66),S(72,445,72,300,50),S(72,300,160,300,50)]},
- {nome:'2 · Partes estreitas',agua:.35,segs:[S(200,660,200,600,60),S(200,600,330,600,60),S(330,600,330,500,34),S(330,500,90,500,60),S(90,500,90,405,34),S(90,405,200,405,60),S(200,405,200,350,60),S(90,500,90,610,44)]},
- {nome:'3 · Só estreitos',agua:.55,segs:[S(70,660,70,540,38),S(70,540,330,540,38),S(330,540,330,450,38),S(330,450,110,450,38),S(110,450,110,350,38),S(110,350,200,350,38),S(330,450,330,300,34),S(330,300,250,300,34)]},
- {nome:'4 · Sobre a água',agua:1,segs:[S(330,660,330,560,34),S(330,560,70,560,34),S(70,560,70,465,34),S(70,465,300,465,34),S(300,465,300,350,34),S(300,350,200,350,34),S(70,465,70,330,30),S(70,330,150,330,30),S(300,465,300,600,30)]},
- {nome:'5 · A tábua falsa',agua:1,segs:[S(200,660,200,580,34),S(200,580,80,580,34),S(80,580,80,480,34),S(80,480,320,480,34),S(320,480,320,390,34,true),S(320,390,200,390,34),S(200,390,200,350,34),S(80,480,80,350,30),S(80,350,140,350,30)]}
+ {nome:'1 · Caminhos largos',agua:0,start:[70,660],hole:[200,190],segs:[S(70,660,70,500,66),S(70,500,330,500,66),S(330,500,330,350,66),S(330,350,200,350,66),S(200,350,200,190,66),S(70,500,70,380,50),S(70,380,150,380,50)]},
+ {nome:'2 · Partes estreitas',agua:.35,start:[330,660],hole:[250,270],segs:[S(330,660,330,560,60),S(330,560,80,560,60),S(80,560,80,460,34),S(80,460,250,460,60),S(250,460,250,270,34),S(80,460,80,330,44),S(80,330,160,330,44)]},
+ {nome:'3 · Só estreitos',agua:.55,start:[200,660],hole:[140,210],segs:[S(200,660,70,660,38),S(70,660,70,520,38),S(70,520,330,520,38),S(330,520,330,400,38),S(330,400,140,400,38),S(140,400,140,210,38),S(330,400,330,280,34),S(330,280,250,280,34)]},
+ {nome:'4 · Sobre a água',agua:1,start:[200,660],hole:[280,180],segs:[S(200,660,330,660,34),S(330,660,330,520,34),S(330,520,90,520,34),S(90,520,90,380,34),S(90,380,280,380,34),S(280,380,280,180,34),S(90,380,90,260,30),S(90,260,180,260,30)]},
+ {nome:'5 · A tábua falsa',agua:1,start:[330,660],hole:[150,220],segs:[S(330,660,80,660,34),S(80,660,80,540,34),S(80,540,320,540,34),S(320,540,320,430,34,true),S(320,430,150,430,34),S(150,430,150,220,34),S(80,540,80,400,30),S(80,400,150,400,30)]}
 ];
 var nivel=0,estado='menu',bola={x:200,y:660,vx:0,vy:0,r:14},inicio=0,tempoFinal=0,quedas=0;
 var beta=null,gamma=null,calBeta=0,calGamma=0,calibrado=false,sens=1,ultimoEvento=0,ativadoEm=0;
 var bolhas=[],flores=[],i;
 for(i=0;i<46;i++)bolhas.push({x:Math.random(),y:Math.random(),r:2+Math.random()*6,v:.01+Math.random()*.03,o:.15+Math.random()*.35});
 for(i=0;i<70;i++)flores.push({x:Math.random(),y:Math.random(),c:['#fff','#ffd23f','#ff8fab'][i%3]});
-var hole={x:200,y:350,r:23};
+var hole={x:200,y:190,r:23};
 
 function startSeg(){return NIVEIS[nivel].segs[0]}
-function resetBall(){var s=startSeg();bola.x=s.x1;bola.y=s.y1;bola.vx=0;bola.vy=0}
+function resetBall(){var st=NIVEIS[nivel].start;bola.x=st[0];bola.y=st[1];bola.vx=0;bola.vy=0;hole.x=NIVEIS[nivel].hole[0];hole.y=NIVEIS[nivel].hole[1]}
 function startLevel(n){nivel=clamp(n,0,4);NIVEIS[nivel].segs.forEach(function(s){s.broken=false;s.crack=0});resetBall();inicio=performance.now();estado='jogo';
  document.getElementById('menu').classList.add('hidden');document.getElementById('fim').classList.add('hidden');document.getElementById('queda').classList.add('hidden');
  document.getElementById('hud').style.display='flex';document.getElementById('sens').style.display='flex';
@@ -151,7 +151,7 @@ function desenhar(t){
    [[s.x1,s.y1],[s.x2,s.y2]].forEach(function(p){ctx.fillStyle='#8a5a2b';ctx.beginPath();ctx.arc(X(p[0]),Y(p[1]),5*scale,0,7);ctx.fill()});
  });
  // partida
- var st=startSeg();ctx.fillStyle='#fff';ctx.font='900 '+(17*scale)+'px system-ui';ctx.textAlign='center';
+ var st={x1:NIVEIS[nivel].start[0],y1:NIVEIS[nivel].start[1]};ctx.fillStyle='#fff';ctx.font='900 '+(17*scale)+'px system-ui';ctx.textAlign='center';
  ctx.fillText('PARTIDA',X(st.x1),Y(st.y1+34));
  // buraco + bandeira
  ctx.beginPath();ctx.arc(X(hole.x),Y(hole.y),hole.r*scale,0,7);ctx.fillStyle='#14532d';ctx.fill();
