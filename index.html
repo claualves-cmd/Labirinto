@@ -1,224 +1,207 @@
 <!DOCTYPE html>
-<html lang="pt-PT">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Teste de inclinação — bandeja</title>
+<html lang="pt-PT"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>LABIRINTO</title>
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin:0; padding:0; height:100%; overflow:hidden; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  #c { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
-  #hud {
-    position:fixed; top:0; left:0; right:0; padding:14px 16px 10px;
-    color:#fff; text-align:center; pointer-events:none;
-    text-shadow:0 1px 4px rgba(0,40,70,.55);
-  }
-  #hud h1 { margin:0 0 4px; font-size:22px; font-weight:800; letter-spacing:.02em; }
-  #hud p { margin:0; font-size:15px; opacity:.95; }
-  #valores {
-    position:fixed; top:96px; left:50%; transform:translateX(-50%);
-    background:rgba(0,45,80,.55); color:#fff; border-radius:14px;
-    padding:10px 18px; font-size:19px; font-weight:700; text-align:center;
-    pointer-events:none; min-width:250px; backdrop-filter: blur(3px);
-  }
-  #estado { font-size:16px; font-weight:800; margin-top:4px; }
-  #estado.ok { color:#7CFC9A; } #estado.mau { color:#FFB3A7; } #estado.espera { color:#FFE28A; }
-  #baixo {
-    position:fixed; left:0; right:0; bottom:0; padding:14px 16px calc(16px + env(safe-area-inset-bottom));
-    display:flex; flex-direction:column; gap:12px; align-items:center;
-  }
-  #ativar {
-    width:min(92vw,420px); min-height:72px; border:0; border-radius:20px;
-    background:#FFD23F; color:#123; font-size:23px; font-weight:900;
-    box-shadow:0 6px 0 #D9A400, 0 12px 24px rgba(0,40,70,.35); cursor:pointer;
-  }
-  #ativar:active { transform:translateY(4px); box-shadow:0 2px 0 #D9A400; }
-  #sens { display:flex; align-items:center; gap:14px; color:#fff; font-size:18px; font-weight:800; text-shadow:0 1px 4px rgba(0,40,70,.6); }
-  #sens button {
-    width:64px; height:64px; border-radius:50%; border:3px solid rgba(255,255,255,.85);
-    background:rgba(0,45,80,.55); color:#fff; font-size:34px; font-weight:900; cursor:pointer; line-height:1;
-  }
-</style>
-</head>
-<body>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0773b8}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;color:#fff;background:rgba(0,45,80,.45);backdrop-filter:blur(2px)}
+.panel h1{margin:0;font-size:52px;font-weight:950;letter-spacing:.06em;text-shadow:0 4px 0 rgba(0,60,100,.45)}
+.panel p{margin:0;font-size:19px;line-height:1.35;text-shadow:0 1px 4px rgba(0,40,70,.7)}
+.big{min-width:min(88vw,380px);min-height:72px;border:0;border-radius:20px;background:#ffd23f;color:#123;font-size:25px;font-weight:950;box-shadow:0 6px 0 #d9a400;cursor:pointer}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #d9a400}
+.levels{display:flex;gap:10px}.levels button{width:58px;height:58px;border-radius:16px;border:3px solid #fff;background:rgba(0,45,80,.65);color:#fff;font-size:24px;font-weight:900;cursor:pointer}
+.levels button.sel{background:#ffd23f;color:#123}
+#hud{position:fixed;top:0;left:0;right:0;padding:12px 14px;display:none;justify-content:space-between;align-items:center;color:#fff;font-weight:900;font-size:19px;text-shadow:0 1px 4px rgba(0,40,70,.7);pointer-events:none}
+#sens{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:none;align-items:center;gap:8px;color:#fff;font-weight:900;text-shadow:0 1px 4px rgba(0,40,70,.7)}
+#sens button{width:54px;height:54px;border-radius:50%;border:3px solid #fff;background:rgba(0,45,80,.6);color:#fff;font-size:28px;font-weight:900}
+#estado{font-size:17px;font-weight:850}
+.hidden{display:none!important}
+</style></head><body>
 <canvas id="c"></canvas>
-<div id="hud">
-  <h1>Teste da bandeja</h1>
-  <p>Segura o telemóvel deitado de costas, ecrã para cima.<br>Inclina devagarinho, como para não entornar o copo de água.</p>
+<div id="hud"><span id="nivelTxt">Nível 1</span><span id="tempo">0:00</span><span id="quedas">💦 0</span></div>
+<div id="sens"><span>Sens.</span><button id="menos">−</button><span id="sensVal">100%</span><button id="mais">+</button></div>
+
+<div class="panel" id="menu">
+<h1>LABIRINTO</h1>
+<p>Segura o telemóvel como uma bandeja.<br>Inclina devagarinho e leva a bola ao buraco no meio.<br>Se sair do caminho… cai!</p>
+<div class="levels" id="levels"></div>
+<button class="big" id="ativar">📱 Ativar inclinação</button>
+<div id="estado">Sensor: à espera…</div>
+<button class="big" id="jogar">▶ JOGAR</button>
 </div>
-<div id="valores">
-  <div id="bg">beta — · gamma —</div>
-  <div id="estado" class="espera">Sensor: à espera… toca no botão amarelo</div>
+
+<div class="panel hidden" id="fim">
+<h1 id="fimTitulo">🎉 Conseguiste!</h1><p id="fimTexto"></p>
+<button class="big" id="proximo">Nível seguinte ▶</button>
+<button class="big" id="repetir">↻ Repetir nível</button>
+<button class="big" id="menuBtn">Menu</button>
 </div>
-<div id="baixo">
-  <button id="ativar">📱 Ativar inclinação</button>
-  <div id="sens"><span>Sensibilidade</span><button id="menos" aria-label="Menos sensível">−</button><span id="sensVal">100%</span><button id="mais" aria-label="Mais sensível">+</button></div>
+
+<div class="panel hidden" id="queda">
+<h1 id="quedaTitulo">💦 Caiu!</h1><p>Não entornes a bandeja… tenta outra vez.</p>
+<button class="big" id="tentar">↻ Tentar outra vez</button>
+<button class="big" id="menuBtn2">Menu</button>
 </div>
+
 <script>
-(function(){
-  "use strict";
-  var canvas = document.getElementById('c');
-  var ctx = canvas.getContext('2d');
-  var bgEl = document.getElementById('bg');
-  var estadoEl = document.getElementById('estado');
-  var sensValEl = document.getElementById('sensVal');
-  var W = 0, H = 0, DPR = 1;
+(function(){"use strict";
+var canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+var W=0,H=0,DPR=1,scale=1,ox=0,oy=0;
+var LW=400,LH=700; // mundo lógico vertical
+function clamp(v,a,b){return v<a?a:(v>b?b:v)}
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);scale=Math.min(W/LW,H/LH);ox=(W-LW*scale)/2;oy=(H-LH*scale)/2}
+addEventListener('resize',resize);resize();
 
-  var bola = { x:0, y:0, vx:0, vy:0, r:52 };
-  var beta = null, gamma = null;          // valores crus do sensor
-  var calBeta = 0, calGamma = 0;          // zero calibrado
-  var calibrado = false;
-  var sens = 1.0;
-  var ultimoEvento = 0;                   // timestamp do último evento válido
-  var ativadoEm = 0;
-  var bolhas = [];
-  var i;
-  for (i = 0; i < 42; i++) bolhas.push({ x:Math.random(), y:Math.random(), r:2+Math.random()*7, v:.008+Math.random()*.03, o:.12+Math.random()*.35 });
+// Segmentos: x1,y1,x2,y2,largura[,armadilha]
+function S(x1,y1,x2,y2,w,t){return{x1:x1,y1:y1,x2:x2,y2:y2,w:w,trap:!!t,broken:false,crack:0}}
+var NIVEIS=[
+ {nome:'1 · Caminhos largos',agua:0,segs:[S(200,660,200,575,66),S(200,575,72,575,66),S(72,575,72,445,66),S(72,445,200,445,66),S(200,445,200,350,66),S(72,445,72,300,50),S(72,300,160,300,50)]},
+ {nome:'2 · Partes estreitas',agua:.35,segs:[S(200,660,200,600,60),S(200,600,330,600,60),S(330,600,330,500,34),S(330,500,90,500,60),S(90,500,90,405,34),S(90,405,200,405,60),S(200,405,200,350,60),S(90,500,90,610,44)]},
+ {nome:'3 · Só estreitos',agua:.55,segs:[S(70,660,70,540,38),S(70,540,330,540,38),S(330,540,330,450,38),S(330,450,110,450,38),S(110,450,110,350,38),S(110,350,200,350,38),S(330,450,330,300,34),S(330,300,250,300,34)]},
+ {nome:'4 · Sobre a água',agua:1,segs:[S(330,660,330,560,34),S(330,560,70,560,34),S(70,560,70,465,34),S(70,465,300,465,34),S(300,465,300,350,34),S(300,350,200,350,34),S(70,465,70,330,30),S(70,330,150,330,30),S(300,465,300,600,30)]},
+ {nome:'5 · A tábua falsa',agua:1,segs:[S(200,660,200,580,34),S(200,580,80,580,34),S(80,580,80,480,34),S(80,480,320,480,34),S(320,480,320,390,34,true),S(320,390,200,390,34),S(200,390,200,350,34),S(80,480,80,350,30),S(80,350,140,350,30)]}
+];
+var nivel=0,estado='menu',bola={x:200,y:660,vx:0,vy:0,r:14},inicio=0,tempoFinal=0,quedas=0;
+var beta=null,gamma=null,calBeta=0,calGamma=0,calibrado=false,sens=1,ultimoEvento=0,ativadoEm=0;
+var bolhas=[],flores=[],i;
+for(i=0;i<46;i++)bolhas.push({x:Math.random(),y:Math.random(),r:2+Math.random()*6,v:.01+Math.random()*.03,o:.15+Math.random()*.35});
+for(i=0;i<70;i++)flores.push({x:Math.random(),y:Math.random(),c:['#fff','#ffd23f','#ff8fab'][i%3]});
+var hole={x:200,y:350,r:23};
 
-  function resize(){
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth; H = window.innerHeight;
-    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
-    ctx.setTransform(DPR,0,0,DPR,0,0);
-    bola.r = Math.max(38, Math.min(64, W * 0.14));
-    if (!bola.x && !bola.y) { bola.x = W/2; bola.y = H/2; }
-    bola.x = Math.min(Math.max(bola.x, bola.r), W - bola.r);
-    bola.y = Math.min(Math.max(bola.y, bola.r), H - bola.r);
-  }
-  window.addEventListener('resize', resize); resize();
+function startSeg(){return NIVEIS[nivel].segs[0]}
+function resetBall(){var s=startSeg();bola.x=s.x1;bola.y=s.y1;bola.vx=0;bola.vy=0}
+function startLevel(n){nivel=clamp(n,0,4);NIVEIS[nivel].segs.forEach(function(s){s.broken=false;s.crack=0});resetBall();inicio=performance.now();estado='jogo';
+ document.getElementById('menu').classList.add('hidden');document.getElementById('fim').classList.add('hidden');document.getElementById('queda').classList.add('hidden');
+ document.getElementById('hud').style.display='flex';document.getElementById('sens').style.display='flex';
+ document.getElementById('nivelTxt').textContent='Nível '+NIVEIS[nivel].nome;
+ document.querySelectorAll('#levels button').forEach(function(b,j){b.classList.toggle('sel',j===nivel)})}
+function showMenu(){estado='menu';document.getElementById('menu').classList.remove('hidden');document.getElementById('fim').classList.add('hidden');document.getElementById('queda').classList.add('hidden');document.getElementById('hud').style.display='none';document.getElementById('sens').style.display='none'}
 
-  function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
+var levelsEl=document.getElementById('levels');
+NIVEIS.forEach(function(n,j){var b=document.createElement('button');b.textContent=j+1;if(j===0)b.className='sel';b.onclick=function(){nivel=j;document.querySelectorAll('#levels button').forEach(function(x,k){x.classList.toggle('sel',k===j)});resetBall()};levelsEl.appendChild(b)});
 
-  // Inclinação útil em graus, já sem o zero calibrado.
-  function inclinacao(){
-    if (beta === null || gamma === null) return { x:0, y:0 };
-    return { x: clamp(gamma - calGamma, -35, 35), y: clamp(beta - calBeta, -35, 35) };
-  }
+function distSeg(px,py,s){var dx=s.x2-s.x1,dy=s.y2-s.y1,L2=dx*dx+dy*dy;var t=L2?clamp(((px-s.x1)*dx+(py-s.y1)*dy)/L2,0,1):0;var x=s.x1+t*dx,y=s.y1+t*dy;return Math.hypot(px-x,py-y)}
+function segAtual(){var best=null,bd=1e9;NIVEIS[nivel].segs.forEach(function(s){if(s.broken)return;var d=distSeg(bola.x,bola.y,s);if(d<bd){bd=d;best=s}});return{seg:best,d:bd}}
+function onPath(){var a=segAtual();return a.seg&&a.d<=a.seg.w/2}
+function inclinacao(){if(beta===null)return{x:0,y:0};return{x:clamp(gamma-calGamma,-35,35),y:clamp(beta-calBeta,-35,35)}}
 
-  // Um passo de física (dt em segundos). Exportado para o harness de teste.
-  function passo(dt){
-    var inc = inclinacao();
-    var ACEL = 26; // px/s^2 por grau de inclinação, à sensibilidade 100%
-    bola.vx += inc.x * ACEL * sens * dt;
-    bola.vy += inc.y * ACEL * sens * dt;
-    var atrito = Math.pow(0.12, dt); // resistência da água
-    bola.vx *= atrito; bola.vy *= atrito;
-    bola.x += bola.vx * dt; bola.y += bola.vy * dt;
-    if (bola.x < bola.r) { bola.x = bola.r; bola.vx = Math.abs(bola.vx) * 0.45; }
-    if (bola.x > W - bola.r) { bola.x = W - bola.r; bola.vx = -Math.abs(bola.vx) * 0.45; }
-    if (bola.y < bola.r) { bola.y = bola.r; bola.vy = Math.abs(bola.vy) * 0.45; }
-    if (bola.y > H - bola.r) { bola.y = H - bola.r; bola.vy = -Math.abs(bola.vy) * 0.45; }
-  }
+function passo(dt){
+ if(estado!=='jogo')return;
+ var inc=inclinacao(),ACEL=30;
+ bola.vx+=inc.x*ACEL*sens*dt;bola.vy+=inc.y*ACEL*sens*dt;
+ var atr=Math.pow(.10,dt);bola.vx*=atr;bola.vy*=atr;
+ bola.x+=bola.vx*dt;bola.y+=bola.vy*dt;
+ // armadilha: tábua racha sob a bola e parte
+ var a=segAtual();
+ NIVEIS[nivel].segs.forEach(function(s){
+   if(s.trap&&!s.broken){
+     if(a.seg===s&&a.d<=s.w/2){s.crack+=dt;if(s.crack>1.15)s.broken=true}
+     else if(s.crack>0.25)s.broken=true; // partiu depois de passar
+   }});
+ if(Math.hypot(bola.x-hole.x,bola.y-hole.y)<hole.r-4){
+   estado='fim';tempoFinal=(performance.now()-inicio)/1000;
+   document.getElementById('fimTexto').textContent='Nível '+(nivel+1)+' em '+tempoFinal.toFixed(1).replace('.',',')+' segundos · quedas: '+quedas;
+   document.getElementById('proximo').style.display=nivel<4?'':'none';
+   document.getElementById('fim').classList.remove('hidden');return;
+ }
+ if(!onPath()){
+   estado='queda';quedas++;document.getElementById('quedas').textContent='💦 '+quedas;
+   document.getElementById('quedaTitulo').textContent=NIVEIS[nivel].agua>0&&bola.y>LH*(1-NIVEIS[nivel].agua)?'💦 Caiu à água!':'🌿 Saiu do caminho!';
+   document.getElementById('queda').classList.remove('hidden');
+ }
+}
 
-  function desenhar(t){
-    var g = ctx.createLinearGradient(0,0,0,H);
-    g.addColorStop(0,'#19B8E6'); g.addColorStop(.55,'#0E93D6'); g.addColorStop(1,'#0773B8');
-    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
-    // faixas de luz planas
-    ctx.save(); ctx.globalAlpha = .10; ctx.fillStyle = '#FFFFFF';
-    for (var k = 0; k < 5; k++){
-      var fx = ((k * 0.23 + t * 0.000012) % 1.25 - 0.12) * W;
-      ctx.beginPath();
-      ctx.moveTo(fx, 0); ctx.lineTo(fx + W*0.09, 0); ctx.lineTo(fx - W*0.05, H); ctx.lineTo(fx - W*0.14, H);
-      ctx.closePath(); ctx.fill();
-    }
-    ctx.restore();
-    // bolhas a subir
-    for (var j = 0; j < bolhas.length; j++){
-      var b = bolhas[j];
-      b.y -= b.v * 0.016; if (b.y < -0.02) { b.y = 1.02; b.x = Math.random(); }
-      ctx.beginPath(); ctx.arc(b.x * W, b.y * H, b.r, 0, Math.PI*2);
-      ctx.strokeStyle = 'rgba(255,255,255,' + b.o + ')'; ctx.lineWidth = 1.6; ctx.stroke();
-    }
-    // cruz do centro
-    ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 2; ctx.setLineDash([8,8]);
-    ctx.beginPath(); ctx.arc(W/2, H/2, bola.r + 14, 0, Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
-    // sombra + bola vermelha grande
-    ctx.beginPath(); ctx.ellipse(bola.x + 8, bola.y + bola.r*0.82, bola.r*0.82, bola.r*0.30, 0, 0, Math.PI*2);
-    ctx.fillStyle = 'rgba(0,50,90,.30)'; ctx.fill();
-    var rg = ctx.createRadialGradient(bola.x - bola.r*0.38, bola.y - bola.r*0.42, bola.r*0.12, bola.x, bola.y, bola.r);
-    rg.addColorStop(0,'#FF9A8A'); rg.addColorStop(.35,'#F43F2E'); rg.addColorStop(1,'#B91C1C');
-    ctx.beginPath(); ctx.arc(bola.x, bola.y, bola.r, 0, Math.PI*2); ctx.fillStyle = rg; ctx.fill();
-    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(bola.x - bola.r*0.36, bola.y - bola.r*0.44, bola.r*0.30, bola.r*0.17, -0.6, 0, Math.PI*2);
-    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fill();
-  }
+function X(x){return ox+x*scale}function Y(y){return oy+y*scale}
+function desenhar(t){
+ var nv=NIVEIS[nivel],aguaY=LH*(1-nv.agua);
+ // relva
+ var g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#7ed957');g.addColorStop(1,'#38b24a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ flores.forEach(function(f){if(f.y*LH<aguaY){ctx.fillStyle=f.c;ctx.beginPath();ctx.arc(f.x*W,f.y*H,3,0,7);ctx.fill()}});
+ // água
+ if(nv.agua>0){var wg=ctx.createLinearGradient(0,Y(aguaY),0,H);wg.addColorStop(0,'#22c3ee');wg.addColorStop(.5,'#0e93d6');wg.addColorStop(1,'#0773b8');ctx.fillStyle=wg;ctx.fillRect(0,Y(aguaY),W,H-Y(aguaY));
+  ctx.save();ctx.globalAlpha=.12;ctx.fillStyle='#fff';
+  for(var k=0;k<5;k++){var fx=((k*.23+t*.000012)%1.25-.12)*W;ctx.beginPath();ctx.moveTo(fx,Y(aguaY));ctx.lineTo(fx+W*.09,Y(aguaY));ctx.lineTo(fx-W*.05,H);ctx.lineTo(fx-W*.14,H);ctx.closePath();ctx.fill()}
+  ctx.restore();
+  bolhas.forEach(function(b){b.y-=.0006;if(b.y<0)b.y=1;var by=aguaY+b.y*(LH-aguaY);ctx.beginPath();ctx.arc(X(b.x*LW),Y(by),b.r*scale,0,7);ctx.strokeStyle='rgba(255,255,255,'+b.o+')';ctx.lineWidth=1.5;ctx.stroke()});
+  // margem de areia
+  if(nv.agua<1){ctx.fillStyle='#f6d98a';ctx.fillRect(0,Y(aguaY)-7*scale,W,14*scale)}
+ }
+ // caminhos/pontes
+ nv.segs.forEach(function(s){
+   ctx.lineCap='round';
+   if(s.broken){ // tábuas partidas
+     ctx.strokeStyle='rgba(120,72,30,.55)';ctx.lineWidth=s.w*scale*.8;
+     ctx.beginPath();ctx.moveTo(X(s.x1),Y(s.y1));ctx.lineTo(X((s.x1+s.x2)/2),Y((s.y1+s.y2)/2)+10*scale);ctx.stroke();return;
+   }
+   ctx.strokeStyle='rgba(0,60,40,.25)';ctx.lineWidth=(s.w+8)*scale;
+   ctx.beginPath();ctx.moveTo(X(s.x1),Y(s.y1)+5*scale);ctx.lineTo(X(s.x2),Y(s.y2)+5*scale);ctx.stroke();
+   ctx.strokeStyle=s.trap?'#c98a4b':'#e3b06a';ctx.lineWidth=s.w*scale;
+   ctx.beginPath();ctx.moveTo(X(s.x1),Y(s.y1));ctx.lineTo(X(s.x2),Y(s.y2));ctx.stroke();
+   // tábuas transversais
+   var len=Math.hypot(s.x2-s.x1,s.y2-s.y1),n=Math.floor(len/26);
+   ctx.strokeStyle='rgba(146,90,38,.55)';ctx.lineWidth=3*scale;
+   for(var j=1;j<n;j++){var tt=j/n,px=s.x1+(s.x2-s.x1)*tt,py=s.y1+(s.y2-s.y1)*tt;
+     var dx=(s.x2-s.x1)/len,dy=(s.y2-s.y1)/len;
+     ctx.beginPath();ctx.moveTo(X(px-dy*s.w/2),Y(py+dx*s.w/2));ctx.lineTo(X(px+dy*s.w/2),Y(py-dx*s.w/2));ctx.stroke()}
+   if(s.trap&&s.crack>0){ctx.strokeStyle='rgba(60,30,10,.85)';ctx.lineWidth=3*scale;ctx.beginPath();
+     ctx.moveTo(X((s.x1+s.x2)/2-14),Y((s.y1+s.y2)/2));ctx.lineTo(X((s.x1+s.x2)/2),Y((s.y1+s.y2)/2)+8*scale);ctx.lineTo(X((s.x1+s.x2)/2+14),Y((s.y1+s.y2)/2));ctx.stroke()}
+   // postes
+   [[s.x1,s.y1],[s.x2,s.y2]].forEach(function(p){ctx.fillStyle='#8a5a2b';ctx.beginPath();ctx.arc(X(p[0]),Y(p[1]),5*scale,0,7);ctx.fill()});
+ });
+ // partida
+ var st=startSeg();ctx.fillStyle='#fff';ctx.font='900 '+(17*scale)+'px system-ui';ctx.textAlign='center';
+ ctx.fillText('PARTIDA',X(st.x1),Y(st.y1+34));
+ // buraco + bandeira
+ ctx.beginPath();ctx.arc(X(hole.x),Y(hole.y),hole.r*scale,0,7);ctx.fillStyle='#14532d';ctx.fill();
+ ctx.lineWidth=4*scale;ctx.strokeStyle='#ffd23f';ctx.stroke();
+ ctx.beginPath();ctx.arc(X(hole.x),Y(hole.y),(hole.r-7)*scale,0,7);ctx.fillStyle='#052e16';ctx.fill();
+ ctx.strokeStyle='#fff';ctx.lineWidth=3*scale;ctx.beginPath();ctx.moveTo(X(hole.x),Y(hole.y));ctx.lineTo(X(hole.x),Y(hole.y-52));ctx.stroke();
+ ctx.fillStyle='#f43f2e';ctx.beginPath();ctx.moveTo(X(hole.x),Y(hole.y-52));ctx.lineTo(X(hole.x+30),Y(hole.y-42));ctx.lineTo(X(hole.x),Y(hole.y-32));ctx.closePath();ctx.fill();
+ // bola pequena glossy
+ var r=bola.r*scale;
+ ctx.beginPath();ctx.ellipse(X(bola.x)+4*scale,Y(bola.y)+r*.85,r*.85,r*.32,0,0,7);ctx.fillStyle='rgba(0,40,60,.30)';ctx.fill();
+ var rg=ctx.createRadialGradient(X(bola.x)-r*.38,Y(bola.y)-r*.42,r*.12,X(bola.x),Y(bola.y),r);
+ rg.addColorStop(0,'#ff9a8a');rg.addColorStop(.35,'#f43f2e');rg.addColorStop(1,'#b91c1c');
+ ctx.beginPath();ctx.arc(X(bola.x),Y(bola.y),r,0,7);ctx.fillStyle=rg;ctx.fill();
+ ctx.lineWidth=3*scale;ctx.strokeStyle='rgba(255,255,255,.92)';ctx.stroke();
+ ctx.beginPath();ctx.ellipse(X(bola.x)-r*.36,Y(bola.y)-r*.44,r*.30,r*.17,-.6,0,7);ctx.fillStyle='rgba(255,255,255,.88)';ctx.fill();
+ if(estado==='jogo'){var s2=Math.floor((performance.now()-inicio)/1000);document.getElementById('tempo').textContent=Math.floor(s2/60)+':'+('0'+s2%60).slice(-2)}
+}
 
-  function atualizarEstado(agora){
-    if (beta !== null && agora - ultimoEvento < 1500) {
-      estadoEl.textContent = 'Sensor: a receber ✓ — inclina a bandeja';
-      estadoEl.className = 'ok';
-    } else if (ativadoEm && agora - ativadoEm > 3500) {
-      estadoEl.textContent = 'Sensor: sem sinal — abre este link no Chrome e permite sensores';
-      estadoEl.className = 'mau';
-    } else if (ativadoEm) {
-      estadoEl.textContent = 'Sensor: à escuta…';
-      estadoEl.className = 'espera';
-    }
-    if (beta !== null) {
-      var inc = inclinacao();
-      bgEl.textContent = 'beta ' + beta.toFixed(0) + '° · gamma ' + gamma.toFixed(0) +
-        '°  (inclinação ' + inc.x.toFixed(0) + '°, ' + inc.y.toFixed(0) + '°)';
-    }
-  }
+var ultimoT=performance.now();
+function ciclo(t){var dt=Math.min((t-ultimoT)/1000,.05);ultimoT=t;passo(dt);desenhar(t);
+ var est=document.getElementById('estado');
+ if(beta!==null&&Date.now()-ultimoEvento<1500)est.textContent='Sensor: a receber ✓ — bandeja pronta';
+ else if(ativadoEm&&Date.now()-ativadoEm>3500)est.textContent='Sensor: sem sinal — abre no Chrome e permite sensores';
+ requestAnimationFrame(ciclo)}
+requestAnimationFrame(ciclo);
 
-  var ultimoT = performance.now();
-  function ciclo(t){
-    var dt = Math.min((t - ultimoT) / 1000, 0.05); ultimoT = t;
-    passo(dt); desenhar(t); atualizarEstado(Date.now());
-    requestAnimationFrame(ciclo);
-  }
-  requestAnimationFrame(ciclo);
+function aoOrientar(e){if(e.beta===null||e.gamma===null||e.beta===undefined)return;beta=e.beta;gamma=e.gamma;ultimoEvento=Date.now();if(!calibrado){calBeta=beta;calGamma=gamma;calibrado=true}}
+function aoMover(e){if(beta!==null&&Date.now()-ultimoEvento<1200)return;var a=e.accelerationIncludingGravity;if(!a||a.x===null)return;gamma=clamp(-a.x/9.81*57.3,-60,60);beta=clamp(a.y/9.81*57.3,-60,60);ultimoEvento=Date.now();if(!calibrado){calBeta=beta;calGamma=gamma;calibrado=true}}
+addEventListener('deviceorientation',aoOrientar);addEventListener('deviceorientationabsolute',aoOrientar);addEventListener('devicemotion',aoMover);
 
-  function aoOrientar(e){
-    if (e.beta === null || e.gamma === null || e.beta === undefined) return;
-    beta = e.beta; gamma = e.gamma; ultimoEvento = Date.now();
-    if (!calibrado) { calBeta = beta; calGamma = gamma; calibrado = true; }
-  }
-  function aoMover(e){
-    // Reserva: gravidade nos eixos quando não há orientação.
-    if (beta !== null && Date.now() - ultimoEvento < 1200) return;
-    var a = e.accelerationIncludingGravity; if (!a || a.x === null) return;
-    gamma = clamp(-a.x / 9.81 * 57.3, -60, 60);
-    beta  = clamp( a.y / 9.81 * 57.3, -60, 60);
-    ultimoEvento = Date.now();
-    if (!calibrado) { calBeta = beta; calGamma = gamma; calibrado = true; }
-  }
-  window.addEventListener('deviceorientation', aoOrientar);
-  window.addEventListener('deviceorientationabsolute', aoOrientar);
-  window.addEventListener('devicemotion', aoMover);
+document.getElementById('ativar').onclick=function(){ativadoEm=Date.now();calibrado=false;
+ document.getElementById('estado').textContent='Sensor: à escuta… segura como bandeja';
+ [typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission&&DeviceOrientationEvent.requestPermission(),
+  typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission&&DeviceMotionEvent.requestPermission()]
+ .forEach(function(p){if(p&&p.catch)p.catch(function(){})})};
+document.getElementById('jogar').onclick=function(){quedas=0;document.getElementById('quedas').textContent='💦 0';startLevel(nivel)};
+document.getElementById('proximo').onclick=function(){startLevel(nivel+1)};
+document.getElementById('repetir').onclick=function(){startLevel(nivel)};
+document.getElementById('tentar').onclick=function(){startLevel(nivel)};
+document.getElementById('menuBtn').onclick=showMenu;document.getElementById('menuBtn2').onclick=showMenu;
+document.getElementById('menos').onclick=function(){sens=clamp(Math.round((sens-.25)*100)/100,.25,2.5);document.getElementById('sensVal').textContent=Math.round(sens*100)+'%'};
+document.getElementById('mais').onclick=function(){sens=clamp(Math.round((sens+.25)*100)/100,.25,2.5);document.getElementById('sensVal').textContent=Math.round(sens*100)+'%'};
+// Teclas só para teste no PC (não é controlo do jogo no telemóvel)
+var teclas={};addEventListener('keydown',function(e){teclas[e.key]=true;if(beta===null){beta=0;gamma=0;calBeta=0;calGamma=0;calibrado=true}
+ gamma=(teclas.ArrowRight?14:0)-(teclas.ArrowLeft?14:0);beta=(teclas.ArrowDown?14:0)-(teclas.ArrowUp?14:0)});
+addEventListener('keyup',function(e){teclas[e.key]=false;gamma=(teclas.ArrowRight?14:0)-(teclas.ArrowLeft?14:0);beta=(teclas.ArrowDown?14:0)-(teclas.ArrowUp?14:0)});
 
-  document.getElementById('ativar').addEventListener('click', function(){
-    ativadoEm = Date.now();
-    calibrado = false; // recalibra o zero na posição atual (bandeja)
-    bola.x = W/2; bola.y = H/2; bola.vx = 0; bola.vy = 0;
-    estadoEl.textContent = 'Sensor: à escuta…'; estadoEl.className = 'espera';
-    var pedidos = [];
-    if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission)
-      pedidos.push(DeviceOrientationEvent.requestPermission());
-    if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission)
-      pedidos.push(DeviceMotionEvent.requestPermission());
-    pedidos.forEach(function(p){ if (p && p.catch) p.catch(function(){}); });
-  });
-  document.getElementById('menos').addEventListener('click', function(){
-    sens = clamp(Math.round((sens - 0.25) * 100) / 100, 0.25, 2.5);
-    sensValEl.textContent = Math.round(sens * 100) + '%';
-  });
-  document.getElementById('mais').addEventListener('click', function(){
-    sens = clamp(Math.round((sens + 0.25) * 100) / 100, 0.25, 2.5);
-    sensValEl.textContent = Math.round(sens * 100) + '%';
-  });
-
-  // Superfície de teste (harness Node) — não afeta o uso normal.
-  window.__testeSensor = {
-    bola: bola,
-    passo: passo,
-    definirSensor: function(b, g){ beta = b; gamma = g; ultimoEvento = Date.now(); },
-    calibrar: function(){ calBeta = beta || 0; calGamma = gamma || 0; calibrado = true; },
-    inclinacao: inclinacao,
-    tamanho: function(){ return { W:W, H:H }; }
-  };
+window.__labirinto={bola:bola,NIVEIS:NIVEIS,passo:passo,startLevel:startLevel,
+ definirSensor:function(b,g){beta=b;gamma=g;ultimoEvento=Date.now()},
+ calibrar:function(){calBeta=beta||0;calGamma=gamma||0;calibrado=true},
+ estado:function(){return estado},nivel:function(){return nivel},onPath:onPath};
 })();
-</script>
-</body>
-</html>
+</script></body></html>
