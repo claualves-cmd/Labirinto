@@ -23,13 +23,17 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-syst
 #prep{position:fixed;left:0;right:0;bottom:calc(112px + env(safe-area-inset-bottom));display:none;text-align:center;color:#fff;font-weight:900;font-size:18px;text-shadow:0 2px 8px rgba(0,35,65,.95);pointer-events:none;z-index:6}
 .hidden{display:none!important}
 /* Construtor */
-#tools{position:fixed;left:0;right:0;bottom:0;display:none;flex-direction:column;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(0,40,75,.25),rgba(0,32,64,.88));z-index:7}
+#builderTop{position:fixed;left:0;right:0;top:0;height:calc(60px + env(safe-area-inset-top));display:none;align-items:center;justify-content:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;background:rgba(0,42,78,.94);color:#fff;font-weight:950;font-size:19px;z-index:7;text-align:center}
+#tools{position:fixed;left:0;right:0;bottom:0;display:none;flex-direction:column;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:rgba(0,38,72,.97);z-index:7}
 #tools .row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
 #tools button{flex:1 1 0;min-width:52px;min-height:54px;border-radius:14px;border:3px solid rgba(255,255,255,.75);background:rgba(0,70,115,.85);color:#fff;font-size:14px;font-weight:900;cursor:pointer;padding:4px 2px}
 #tools button.sel{background:linear-gradient(180deg,#ffe066,#ffc61a);color:#123;border-color:#fff}
 #tools button.go{background:linear-gradient(180deg,#7bf1a8,#22c55e);color:#06351a}
 #tools button.warn{background:rgba(150,40,40,.88)}
-#aviso{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));display:none;text-align:center;color:#fff;font-weight:900;font-size:17px;background:rgba(0,45,85,.82);border:2px solid rgba(255,255,255,.7);border-radius:16px;padding:10px 12px;z-index:9;text-shadow:0 1px 4px rgba(0,35,65,.9)}
+#aviso{position:fixed;left:8px;right:8px;top:calc(6px + env(safe-area-inset-top));max-height:52px;overflow:hidden;display:none;text-align:center;color:#fff;font-weight:900;font-size:17px;background:rgba(0,45,85,.82);border:2px solid rgba(255,255,255,.7);border-radius:16px;padding:10px 12px;z-index:9;text-shadow:0 1px 4px rgba(0,35,65,.9)}
+#previewBar{position:fixed;left:0;right:0;bottom:0;display:none;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:rgba(0,38,72,.97);z-index:7}
+#previewBar button{flex:1;min-height:58px;border-radius:16px;border:3px solid rgba(255,255,255,.85);background:rgba(0,70,115,.9);color:#fff;font-size:18px;font-weight:950;cursor:pointer}
+#previewBar button.go{background:linear-gradient(180deg,#7bf1a8,#22c55e);color:#06351a}
 #codigo{width:min(92vw,460px);min-height:110px;border-radius:14px;border:0;padding:12px;font-size:14px;font-family:ui-monospace,monospace}
 </style></head><body>
 <canvas id="c"></canvas>
@@ -37,7 +41,9 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-syst
 <div id="sens"><span>Sens.</span><button id="menos">−</button><span id="sensVal">100%</span><button id="mais">+</button></div>
 <div id="prep">Prepara a bandeja… a bola está segura.</div>
 <button id="largar">▶ Largar a bola</button>
+<div id="builderTop">🧱 Construtor — pinta os quadrados</div>
 <div id="aviso"></div>
+<div id="previewBar"><button id="editarGravado">🧱 Editar</button><button id="testarGravado" class="go">▶ Testar</button></div>
 
 <div id="tools">
  <div class="row" id="toolRow">
@@ -101,10 +107,26 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-syst
 <script>
 (function(){"use strict";
 var canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
-var COLS=10,ROWS=15,CELL=40,LW=COLS*CELL,LH=ROWS*CELL+56,GY=48;
+var COLS=10,ROWS=15,CELL=40,LW=COLS*CELL,LH=ROWS*CELL,GY=0;
+var modo='builder';
 var W=0,H=0,DPR=1,scale=1,ox=0,oy=0;
 function clamp(v,a,b){return v<a?a:(v>b?b:v)}
-function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);scale=Math.min(W/LW,H/LH);ox=(W-LW*scale)/2;oy=(H-LH*scale)/2}
+function alturaEl(id,padrao){var el=document.getElementById(id);
+ if(!el||el.style.display==='none')return padrao;
+ var r=el.getBoundingClientRect();return r&&r.height?Math.ceil(r.height):padrao}
+function calcularLayout(){
+ var topo=0,fundo=0;
+ if(modo==='builder'){topo=alturaEl('builderTop',60);fundo=alturaEl('tools',132)}
+ else if(modo==='gravado'){fundo=alturaEl('previewBar',74)}
+ var availH=Math.max(120,H-topo-fundo);
+ var margem=modo==='builder'?18:0; /* construtor mais pequeno, com respiro lateral */
+ var sc=Math.min((W-2*margem)/LW,availH/LH);
+ return{modo:modo,scale:sc,ox:(W-LW*sc)/2,oy:topo+(availH-LH*sc)/2,topo:topo,fundo:fundo,
+  grid:{x:(W-LW*sc)/2,y:topo+(availH-LH*sc)/2,w:LW*sc,h:LH*sc},
+  tools:{x:0,y:H-fundo,w:W,h:fundo},topBar:{x:0,y:0,w:W,h:topo}};
+}
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
+ var L=calcularLayout();scale=L.scale;ox=L.ox;oy=L.oy}
 addEventListener('resize',resize);resize();
 function toLogical(px,py){return{x:(px-ox)/scale,y:(py-oy)/scale}}
 
@@ -193,7 +215,7 @@ function importarCodigo(txt){
 }
 
 /* Estado */
-var modo='menu'; /* menu | builder | jogo */
+/* modo: menu | builder | jogo | gravado */
 var ferramenta='#',aPintar=false,ultimaCelula=null;
 var bola=null,largada=false,tempo=0,quedas=0,jogando=false,ultimoT=0;
 var falsas={}; /* "c,r" -> {t:tempo em cima, partida:bool} */
@@ -219,22 +241,27 @@ function comecarJogo(g,nome,origem){
  return true;
 }
 function mostrar(qual){
- modo=qual==='menu'?'menu':(qual==='builder'?'builder':'jogo');
+ modo=qual;
  document.getElementById('menu').classList.toggle('hidden',qual!=='menu');
  document.getElementById('fim').classList.add('hidden');
  document.getElementById('queda').classList.add('hidden');
  document.getElementById('codigoPanel').classList.add('hidden');
  document.getElementById('niveisPanel').classList.add('hidden');
  document.getElementById('tools').style.display=qual==='builder'?'flex':'none';
+ document.getElementById('builderTop').style.display=qual==='builder'?'flex':'none';
+ document.getElementById('previewBar').style.display=qual==='gravado'?'flex':'none';
  document.getElementById('hud').style.display=qual==='jogo'?'flex':'none';
  document.getElementById('sens').style.display=qual==='jogo'?'flex':'none';
  var prep=qual==='jogo'&&!largada;
  document.getElementById('largar').style.display=prep?'block':'none';
  document.getElementById('prep').style.display=prep?'block':'none';
- if(qual!=='builder')esconderAviso();
+ if(qual!=='builder'&&qual!=='gravado')esconderAviso();
+ resize();
 }
 var avisoTimer=0;
 function mostrarAviso(msg){var a=document.getElementById('aviso');a.textContent=msg;a.style.display='block';
+ if(modo==='gravado'){a.style.top='auto';a.style.bottom='calc(84px + env(safe-area-inset-bottom))'}
+ else{a.style.bottom='auto';a.style.top='calc(6px + env(safe-area-inset-top))'}
  clearTimeout(avisoTimer);avisoTimer=setTimeout(esconderAviso,4200)}
 function esconderAviso(){document.getElementById('aviso').style.display='none'}
 
@@ -479,13 +506,12 @@ function desenharParticulas(dt){
  ctx.globalAlpha=1;ctx.restore();
 }
 function frame(ts){
- mostrar('builder');
 requestAnimationFrame(frame);
  var dt=Math.min(.033,ultimoT?(ts-ultimoT)/1000:.016);ultimoT=ts;
  var t=ts/1000;
  passo(dt);
  desenharAgua(t,dt);
- if(modo==='builder')desenharMapa(builder,t,true);
+ if(modo==='builder'||modo==='gravado')desenharMapa(builder,t,modo==='builder');
  else if(modo==='jogo'&&mapaAtual)desenharMapa(mapaAtual,t,false);
  else desenharMapa(builder,t,true);
  desenharBola();desenharParticulas(dt);
@@ -580,9 +606,11 @@ function lerNiveis(){try{return JSON.parse(localStorage.getItem('labirinto-nivei
 function escreverNiveis(n){try{localStorage.setItem('labirinto-niveis',JSON.stringify(n));return true}catch(e){return false}}
 function gravarNivel(){
  var niveis=lerNiveis();
- var numero=niveis.reduce(function(m,n){return Math.max(m,n.numero||0)},0)+1;
+ var guardado=0;try{guardado=parseInt(localStorage.getItem('labirinto-proximo-numero')||'0',10)||0}catch(e){}
+ var numero=Math.max(guardado,niveis.reduce(function(m,n){return Math.max(m,n.numero||0)},0)+1);
+ try{localStorage.setItem('labirinto-proximo-numero',String(numero+1))}catch(e){}
  niveis.push({numero:numero,nome:'Nível '+numero,mapa:paraTexto(builder)});
- if(escreverNiveis(niveis)){mostrarAviso('💾 Nível '+numero+' gravado!');return numero}
+ if(escreverNiveis(niveis)){mostrar('gravado');mostrarAviso('💾 Nível '+numero+' gravado!');return numero}
  mostrarAviso('Não consegui gravar neste aparelho.');return 0;
 }
 function apagarNivel(numero){
@@ -612,6 +640,11 @@ function desenharListaNiveis(){
  });
 }
 document.getElementById('gravar').onclick=gravarNivel;
+document.getElementById('editarGravado').onclick=function(){mostrar('builder')};
+document.getElementById('testarGravado').onclick=function(){
+ var v=validar(builder);if(!v.ok){mostrar('builder');mostrarAviso(v.msg);return}
+ try{localStorage.setItem('labirinto-mapa',paraTexto(builder))}catch(e){}
+ quedas=0;comecarJogo(builder,'O meu mapa','builder')};
 document.getElementById('niveis').onclick=function(){desenharListaNiveis();
  document.getElementById('niveisPanel').classList.remove('hidden')};
 document.getElementById('fecharNiveis').onclick=function(){
@@ -655,7 +688,7 @@ window.__labirinto={
  estado:function(){return{modo:modo,bola:bola?{x:bola.x,y:bola.y,vx:bola.vx,vy:bola.vy}:null,
   largada:largada,jogando:jogando,tempo:tempo,quedas:quedas,falsas:falsas}},
  porBola:function(x,y){if(bola){bola.x=x;bola.y=y;bola.vx=0;bola.vy=0}},
- centro:centro,gravarNivel:gravarNivel,lerNiveis:lerNiveis,apagarNivel:apagarNivel,abrirNivel:abrirNivel
+ centro:centro,layout:calcularLayout,resize:resize,mostrar:mostrar,gravarNivel:gravarNivel,lerNiveis:lerNiveis,apagarNivel:apagarNivel,abrirNivel:abrirNivel
 };
 })();
 </script></body></html>
