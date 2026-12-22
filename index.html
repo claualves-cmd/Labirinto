@@ -49,12 +49,12 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-syst
   <button data-tool="F">⚠️<br>Tábua falsa</button>
  </div>
  <div class="row">
+  <button id="gravar" class="go" style="flex:2 1 0;font-size:18px">💾 GRAVAR</button>
+  <button id="niveis">Níveis</button>
   <button id="limpar" class="warn">Limpar</button>
-  <button id="guardar">Guardar</button>
-  <button id="carregar">Carregar</button>
   <button id="exportar">Código</button>
   <button id="testar" class="go">▶ Testar</button>
-  <button id="sairBuilder">Menu</button>
+  
  </div>
 </div>
 
@@ -82,6 +82,12 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-syst
 <button class="big" id="tentar">↻ Tentar outra vez</button>
 <button class="big" id="editarQueda">🧱 Editar mapa</button>
 <button class="big" id="menuBtn2">Menu</button>
+</div>
+
+<div class="panel hidden" id="niveisPanel">
+<h1 style="font-size:34px">Os meus níveis</h1>
+<div id="listaNiveis" style="display:flex;flex-direction:column;gap:10px;width:min(92vw,460px);max-height:55vh;overflow:auto"></div>
+<button class="big" id="fecharNiveis">Voltar ao construtor</button>
 </div>
 
 <div class="panel hidden" id="codigoPanel">
@@ -218,6 +224,7 @@ function mostrar(qual){
  document.getElementById('fim').classList.add('hidden');
  document.getElementById('queda').classList.add('hidden');
  document.getElementById('codigoPanel').classList.add('hidden');
+ document.getElementById('niveisPanel').classList.add('hidden');
  document.getElementById('tools').style.display=qual==='builder'?'flex':'none';
  document.getElementById('hud').style.display=qual==='jogo'?'flex':'none';
  document.getElementById('sens').style.display=qual==='jogo'?'flex':'none';
@@ -472,17 +479,19 @@ function desenharParticulas(dt){
  ctx.globalAlpha=1;ctx.restore();
 }
 function frame(ts){
- requestAnimationFrame(frame);
+ mostrar('builder');
+requestAnimationFrame(frame);
  var dt=Math.min(.033,ultimoT?(ts-ultimoT)/1000:.016);ultimoT=ts;
  var t=ts/1000;
  passo(dt);
  desenharAgua(t,dt);
  if(modo==='builder')desenharMapa(builder,t,true);
  else if(modo==='jogo'&&mapaAtual)desenharMapa(mapaAtual,t,false);
- else desenharMapa(EXEMPLOS[nivelSel].mapa,t,false);
+ else desenharMapa(builder,t,true);
  desenharBola();desenharParticulas(dt);
  if(modo==='jogo')document.getElementById('tempo').textContent=fmtTempo(tempo);
 }
+mostrar('builder');
 requestAnimationFrame(frame);
 
 /* Menu / exemplos */
@@ -501,7 +510,7 @@ document.getElementById('construir').onclick=function(){mostrar('builder');
 document.getElementById('largar').onclick=function(){largada=true;calibrado=false;
  document.getElementById('largar').style.display='none';
  document.getElementById('prep').style.display='none'};
-document.getElementById('voltar').onclick=function(){jogando=false;mostrar('menu')};
+document.getElementById('voltar').onclick=function(){jogando=false;mostrar('builder')};
 document.getElementById('tentar').onclick=function(){
  document.getElementById('queda').classList.add('hidden');
  comecarJogo(mapaAtual,nomeAtual,origemJogo)};
@@ -513,7 +522,7 @@ document.getElementById('proximo').onclick=function(){
   Array.prototype.forEach.call(levelsEl.children,function(x,j){x.classList.toggle('sel',j===nivelSel)});
   document.getElementById('fim').classList.add('hidden');
   comecarJogo(EXEMPLOS[nivelSel].mapa,EXEMPLOS[nivelSel].nome,'exemplo')}};
-function paraMenu(){jogando=false;mostrar('menu')}
+function paraMenu(){jogando=false;mostrar('builder')}
 document.getElementById('menuBtn').onclick=paraMenu;
 document.getElementById('menuBtn2').onclick=paraMenu;
 function paraBuilder(){jogando=false;
@@ -566,15 +575,47 @@ canvas.addEventListener('pointerup',pararPintar);
 canvas.addEventListener('pointercancel',pararPintar);
 document.getElementById('limpar').onclick=function(){builder=mapaVazio();
  mostrarAviso('Quadro limpo — pinta os blocos 🧱')};
-document.getElementById('guardar').onclick=function(){
- try{localStorage.setItem('labirinto-mapa',paraTexto(builder));
-  mostrarAviso('Mapa guardado neste aparelho ✓')}
- catch(e){mostrarAviso('Não consegui guardar neste aparelho.')}};
-document.getElementById('carregar').onclick=function(){
- try{var s=localStorage.getItem('labirinto-mapa');
-  if(s){builder=deTexto(s.split('/'));mostrarAviso('Mapa carregado ✓')}
-  else mostrarAviso('Ainda não há mapa guardado.')}
- catch(e){mostrarAviso('Não consegui carregar.')}};
+/* Níveis gravados: numerados automaticamente */
+function lerNiveis(){try{return JSON.parse(localStorage.getItem('labirinto-niveis')||'[]')}catch(e){return[]}}
+function escreverNiveis(n){try{localStorage.setItem('labirinto-niveis',JSON.stringify(n));return true}catch(e){return false}}
+function gravarNivel(){
+ var niveis=lerNiveis();
+ var numero=niveis.reduce(function(m,n){return Math.max(m,n.numero||0)},0)+1;
+ niveis.push({numero:numero,nome:'Nível '+numero,mapa:paraTexto(builder)});
+ if(escreverNiveis(niveis)){mostrarAviso('💾 Nível '+numero+' gravado!');return numero}
+ mostrarAviso('Não consegui gravar neste aparelho.');return 0;
+}
+function apagarNivel(numero){
+ escreverNiveis(lerNiveis().filter(function(n){return n.numero!==numero}));
+ desenharListaNiveis();
+}
+function abrirNivel(numero){
+ var n=lerNiveis().filter(function(x){return x.numero===numero})[0];
+ if(!n)return;
+ builder=deTexto(n.mapa.split('/'));
+ document.getElementById('niveisPanel').classList.add('hidden');
+ mostrar('builder');mostrarAviso(n.nome+' aberto — edita e GRAVA outra vez 💾');
+}
+function desenharListaNiveis(){
+ var lista=document.getElementById('listaNiveis');lista.innerHTML='';
+ var niveis=lerNiveis();
+ if(!niveis.length){lista.innerHTML='<p>Ainda não gravaste nenhum nível.<br>Desenha e toca em 💾 GRAVAR.</p>';return}
+ niveis.forEach(function(n){
+  var linha=document.createElement('div');
+  linha.style.cssText='display:flex;gap:8px;align-items:center';
+  var abrir=document.createElement('button');abrir.className='big';abrir.style.flex='1';
+  abrir.textContent='🧱 '+n.nome;abrir.onclick=function(){abrirNivel(n.numero)};
+  var apagar=document.createElement('button');apagar.className='big';
+  apagar.style.cssText='min-width:64px;background:linear-gradient(180deg,#fca5a5,#ef4444);color:#fff;box-shadow:0 6px 0 #991b1b';
+  apagar.textContent='🗑';apagar.onclick=function(){apagarNivel(n.numero)};
+  linha.appendChild(abrir);linha.appendChild(apagar);lista.appendChild(linha);
+ });
+}
+document.getElementById('gravar').onclick=gravarNivel;
+document.getElementById('niveis').onclick=function(){desenharListaNiveis();
+ document.getElementById('niveisPanel').classList.remove('hidden')};
+document.getElementById('fecharNiveis').onclick=function(){
+ document.getElementById('niveisPanel').classList.add('hidden')};
 document.getElementById('exportar').onclick=function(){
  document.getElementById('codigo').value=exportarCodigo(builder);
  document.getElementById('codigoPanel').classList.remove('hidden');
@@ -594,7 +635,7 @@ document.getElementById('testar').onclick=function(){
  try{localStorage.setItem('labirinto-mapa',paraTexto(builder))}catch(e){}
  quedas=0;comecarJogo(builder,'O meu mapa','builder');
 };
-document.getElementById('sairBuilder').onclick=function(){mostrar('menu')};
+
 
 /* Ganchos de teste (harness) */
 window.__labirinto={
@@ -614,7 +655,7 @@ window.__labirinto={
  estado:function(){return{modo:modo,bola:bola?{x:bola.x,y:bola.y,vx:bola.vx,vy:bola.vy}:null,
   largada:largada,jogando:jogando,tempo:tempo,quedas:quedas,falsas:falsas}},
  porBola:function(x,y){if(bola){bola.x=x;bola.y=y;bola.vx=0;bola.vy=0}},
- centro:centro
+ centro:centro,gravarNivel:gravarNivel,lerNiveis:lerNiveis,apagarNivel:apagarNivel,abrirNivel:abrirNivel
 };
 })();
 </script></body></html>
