@@ -60,7 +60,10 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-syst
   <button id="limpar" class="warn">Limpar</button>
   <button id="exportar">Código</button>
   <button id="testar" class="go">▶ Testar</button>
-  
+ </div>
+ <div class="row">
+  <button id="exportarTudo" class="go" style="font-size:16px">📤 Exportar tudo</button>
+  <button id="importarTudoBtn" style="font-size:16px">📥 Importar tudo</button>
  </div>
 </div>
 
@@ -96,11 +99,15 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-syst
 <button class="big" id="fecharNiveis">Voltar ao construtor</button>
 </div>
 
-<div class="panel hidden" id="codigoPanel">
-<h1 style="font-size:34px">Código do mapa</h1>
-<p>Copia este código e manda-mo,<br>ou cola aqui um código para importar.</p>
-<textarea id="codigo"></textarea>
-<button class="big" id="importar">Importar código</button>
+<div class="panel hidden" id="codigoPanel" style="overflow:auto;justify-content:flex-start;padding-top:28px">
+<h1 style="font-size:34px" id="codigoTitulo">Código do mapa</h1>
+<p id="codigoTexto">Copia este código e manda-mo,<br>ou cola aqui um código para importar.</p>
+<textarea id="codigo" style="min-height:150px"></textarea>
+<button class="big" id="copiarCodigo">📋 Copiar código</button>
+<button class="big" id="partilharCodigo">📤 Partilhar</button>
+<button class="big" id="importarTudo">📥 Importar tudo (juntar, sem apagar)</button>
+<button class="big" id="substituirTudo" style="background:linear-gradient(180deg,#fca5a5,#ef4444);color:#fff;box-shadow:0 6px 0 #991b1b">Substituir tudo pelos importados</button>
+<button class="big" id="importar">Importar código (um mapa)</button>
 <button class="big" id="fecharCodigo">Voltar ao construtor</button>
 </div>
 
@@ -212,6 +219,62 @@ function importarCodigo(txt){
  for(var r=0;r<Math.min(ROWS,linhas.length);r++)for(var c=0;c<Math.min(COLS,linhas[r].length);c++){
   var ch=linhas[r][c];g[r][c]=solido(ch)?ch:'.'}
  return g;
+}
+
+
+/* Exportar / importar TUDO: um único código com todos os níveis gravados */
+function exportarTudo(niveis){
+ niveis=(niveis||lerNiveis()).slice().sort(function(a,b){return (a.numero||0)-(b.numero||0)});
+ var linhas=['LABIRINTO-TUDO1'];
+ niveis.forEach(function(n){linhas.push((n.numero||0)+'|'+n.mapa)});
+ return linhas.join('\n');
+}
+function analisarTudo(txt){
+ txt=(txt||'').trim();
+ if(txt.indexOf('LABIRINTO-TUDO1')!==0)return null;
+ var out=[],vistos={};
+ txt.split(/\n+/).slice(1).forEach(function(linha){
+  linha=linha.trim();if(!linha)return;
+  var sep=linha.indexOf('|');if(sep<0)return;
+  var numero=parseInt(linha.slice(0,sep),10);
+  var g=importarCodigo(linha.slice(sep+1));
+  if(!g||!(numero>0)||vistos[numero])return;
+  vistos[numero]=1;
+  out.push({numero:numero,nome:'Nível '+numero,mapa:paraTexto(g)});
+ });
+ return out.length?out:null;
+}
+function atualizarContador(niveis){
+ var prox=niveis.reduce(function(m,n){return Math.max(m,n.numero||0)},0)+1;
+ var guardado=0;try{guardado=parseInt(localStorage.getItem('labirinto-proximo-numero')||'0',10)||0}catch(e){}
+ try{localStorage.setItem('labirinto-proximo-numero',String(Math.max(prox,guardado)))}catch(e){}
+}
+function importarTudo(txt,modoImport){
+ var importados=analisarTudo(txt);
+ if(!importados)return{ok:false,msg:'Esse código não parece ter níveis do Labirinto.'};
+ var existentes=lerNiveis(),resultado,renumerados=0;
+ if(modoImport==='substituir'||!existentes.length){
+  resultado=importados;
+ }else{
+  /* Juntar sem apagar: mantém os existentes; colisões de número são renumeradas */
+  var usados={},maximo=0;
+  existentes.forEach(function(n){usados[n.numero]=1;maximo=Math.max(maximo,n.numero||0)});
+  var guardado=0;try{guardado=parseInt(localStorage.getItem('labirinto-proximo-numero')||'0',10)||0}catch(e){}
+  maximo=Math.max(maximo,guardado-1);
+  resultado=existentes.slice();
+  importados.forEach(function(n){
+   var numero=n.numero;
+   if(usados[numero]){numero=++maximo;renumerados++}
+   usados[numero]=1;maximo=Math.max(maximo,numero);
+   resultado.push({numero:numero,nome:'Nível '+numero,mapa:n.mapa});
+  });
+ }
+ resultado.sort(function(a,b){return a.numero-b.numero});
+ if(!escreverNiveis(resultado))return{ok:false,msg:'Não consegui gravar neste aparelho.'};
+ atualizarContador(resultado);
+ return{ok:true,total:resultado.length,importados:importados.length,renumerados:renumerados,
+  msg:'📥 '+importados.length+' nível(is) importado(s). Tens agora '+resultado.length+' nível(is) gravado(s).'+
+      (renumerados?' '+renumerados+' foi(foram) renumerado(s) para não apagar os teus.':'')};
 }
 
 /* Estado */
@@ -662,6 +725,49 @@ document.getElementById('importar').onclick=function(){
 };
 document.getElementById('fecharCodigo').onclick=function(){
  document.getElementById('codigoPanel').classList.add('hidden')};
+function abrirCodigo(titulo,texto,valor){
+ document.getElementById('codigoTitulo').textContent=titulo;
+ document.getElementById('codigoTexto').innerHTML=texto;
+ document.getElementById('codigo').value=valor;
+ document.getElementById('codigoPanel').classList.remove('hidden');
+ var ta=document.getElementById('codigo');ta.focus();ta.select();
+}
+document.getElementById('exportarTudo').onclick=function(){
+ var niveis=lerNiveis();
+ if(!niveis.length){mostrarAviso('Ainda não tens níveis gravados — desenha e toca em 💾 GRAVAR.');return}
+ abrirCodigo('📤 Todos os meus níveis',
+  'Um único código com os teus '+niveis.length+' nível(is).<br>Copia ou partilha e manda-mo.',
+  exportarTudo(niveis));
+};
+document.getElementById('importarTudoBtn').onclick=function(){
+ abrirCodigo('📥 Importar tudo',
+  'Cola aqui o código com todos os níveis<br>e toca em Importar tudo. Os teus níveis<br>não são apagados (só renumerados se chocarem).','');
+};
+document.getElementById('copiarCodigo').onclick=function(){
+ var ta=document.getElementById('codigo');ta.focus();ta.select();
+ function feito(){mostrarAviso('📋 Código copiado! Cola onde quiseres.')}
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(ta.value).then(feito,function(){
+   try{document.execCommand('copy');feito()}catch(e){mostrarAviso('Seleciona o código e copia à mão.')}});
+ }else{try{document.execCommand('copy');feito()}catch(e){mostrarAviso('Seleciona o código e copia à mão.')}}
+};
+document.getElementById('partilharCodigo').onclick=function(){
+ var txt=document.getElementById('codigo').value;
+ if(navigator.share){navigator.share({title:'Os meus níveis do Labirinto',text:txt}).catch(function(){})}
+ else document.getElementById('copiarCodigo').click();
+};
+function fazerImportarTudo(modoImport){
+ var r=importarTudo(document.getElementById('codigo').value,modoImport);
+ if(!r.ok){mostrarAviso(r.msg);return}
+ document.getElementById('codigoPanel').classList.add('hidden');
+ desenharListaNiveis();mostrarAviso(r.msg);
+}
+document.getElementById('importarTudo').onclick=function(){fazerImportarTudo('juntar')};
+document.getElementById('substituirTudo').onclick=function(){
+ var existentes=lerNiveis();
+ if(existentes.length&&!confirm('Substituir os teus '+existentes.length+' nível(is) gravado(s) pelos do código? Os atuais são apagados.'))return;
+ fazerImportarTudo('substituir');
+};
 document.getElementById('testar').onclick=function(){
  var v=validar(builder);
  if(!v.ok){mostrarAviso(v.msg);return}
@@ -688,7 +794,7 @@ window.__labirinto={
  estado:function(){return{modo:modo,bola:bola?{x:bola.x,y:bola.y,vx:bola.vx,vy:bola.vy}:null,
   largada:largada,jogando:jogando,tempo:tempo,quedas:quedas,falsas:falsas}},
  porBola:function(x,y){if(bola){bola.x=x;bola.y=y;bola.vx=0;bola.vy=0}},
- centro:centro,layout:calcularLayout,resize:resize,mostrar:mostrar,gravarNivel:gravarNivel,lerNiveis:lerNiveis,apagarNivel:apagarNivel,abrirNivel:abrirNivel
+ centro:centro,layout:calcularLayout,resize:resize,mostrar:mostrar,gravarNivel:gravarNivel,lerNiveis:lerNiveis,escreverNiveis:escreverNiveis,apagarNivel:apagarNivel,abrirNivel:abrirNivel,exportarTudo:exportarTudo,analisarTudo:analisarTudo,importarTudo:importarTudo
 };
 })();
 </script></body></html>
